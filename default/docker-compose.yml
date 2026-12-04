@@ -177,7 +177,7 @@ services:
 
   logrotate:
     <<: *base
-    image: vegardit/traefik-logrotate:latest@sha256:f4d8057970247d710122ffb4fbc5f607a2e700f964b2e76ca5d196cff8ff04ed
+    image: vegardit/traefik-logrotate:latest@sha256:f00a7600baf8b13db77888eb98a5f51eec8a0c42004ae49364b55ff1ea6a0bac
     container_name: traefik-logrotate
     restart: unless-stopped
     volumes:
