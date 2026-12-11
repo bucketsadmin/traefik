@@ -21,16 +21,54 @@ volumes:
     driver: local
 
 x-base: &base
-  restart: unless-stopped
   mem_limit: 256m # Override per container if necessary
   pids_limit: 200
   cpus: "1" # Set below the total number of cores, for example 3.5 for 4 cores
+  read_only: true
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - SETUID
+    - SETGID
+    - FOWNER
+    - FSETID
+    - DAC_OVERRIDE
+  tmpfs:
+    - /tmp
+    - /run
   logging:
     options:
       max-size: "10m"
       max-file: "3"
   security_opt:
     - no-new-privileges=true
+
+x-loose-base: &loose-base
+  mem_limit: 256m # Override per container if necessary
+  pids_limit: 200
+  cpus: "1" # Set below the total number of cores, for example 3.5 for 4 cores
+  read_only: false
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - SETUID
+    - SETGID
+    - FOWNER
+    - FSETID
+    - DAC_OVERRIDE
+  logging:
+    options:
+      max-size: "10m"
+      max-file: "3"
+  security_opt:
+    - no-new-privileges=true
+
+x-env-base: &env-base
+  PUID: ${UID}
+  PGID: ${UID}
+  TZ: ${TZ}
 
 services:
   traefik:
