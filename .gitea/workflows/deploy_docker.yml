@@ -1,0 +1,80 @@
+name: docker pull
+
+on:
+  workflow_dispatch: # allows the workflow to be run manually when desired
+    inputs:
+      pull:
+        description: "manually pull git repo"
+        type: boolean
+        default: false
+      agent:
+        description: "re-deploy AGENTS"
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+    paths:
+      - '**.yml'
+      - '!.gitea/workflows/*'
+
+permissions:
+  actions: read # Required to download repository artifact.
+  checks: write # Required to add status summary.
+  issues: write
+  contents: read # Required to check out repository.
+  pull-requests: write # Required to add PR comment and label.
+
+jobs:
+  portainer-update:
+    name: update portainer agent
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.agent
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      OP_CONNECT_TOKEN: ${{ secrets.OP_CONNECT_TOKEN }}
+
+    strategy:
+      matrix:
+        server: [
+          'space-dock',
+          '10-forward',
+          'starfleet-records',
+          'daystrom-institute',
+        ]
+        include:
+        - server : space-dock
+          address: '10.0.16.51'
+          port: 2222
+        - server: 10-forward
+          address: '10.0.16.53'
+          port: 22
+        - server: starfleet-records
+          address: '10.0.19.32'
+          port: 22
+        - server: daystrom-institute
+          address: '10.0.16.52'
+          port: 22
+
+    steps:
+      # Checkout the repository to the gitea Actions runner
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      #### TODO
+      #### convert this to an ansible playbook
+
+      ### pull updated agent
+      - name: update portainer agent
+        id: agent-update
+        uses: D3rHase/ssh-command-action@36e5d63b8db905eaca2128e5943597fcd7727786 # v0.3.1
+        with:
+          host: ${{ matrix.address }}
+          port: ${{ matrix.port }}
+          user: ${{ vars.USER }}
+          private_key: ${{ secrets.SSHKEY }}
+          host_fingerprint: ${{ secrets.HOST_FINGERPRINT }}
+          command: sudo docker stop portainer_agent ; sudo docker rm portainer_agent ; sudo docker pull portainer/agent:latest ; sudo docker run -d -p 9001:9001 --name portainer_agent --network=portainer_net --restart=always -v /var/run/docker.sock:/var/run/docker.sock -v /var/lib/docker/volumes:/var/lib/docker/volumes portainer/agent:latest

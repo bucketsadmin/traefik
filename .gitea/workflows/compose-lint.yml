@@ -1,0 +1,52 @@
+name: Docker Compose security linter
+
+on:
+  workflow_dispatch: # allows the workflow to be run manually when desired
+  push:
+    branches:
+      - main
+    paths:
+      - '**.yml'
+  pull_request:
+
+jobs:
+  compose-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read          # checkout
+      checks: write           # Required to add status summary.
+      issues: write           # Required to check out repository.
+      security-events: write  # upload the SARIF to Code Scanning
+
+    steps:
+      # Checkout the repository to the gitea Actions runner
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install compose-lint
+        run: |
+          apt-get update -qq
+          apt-get install -yqq --no-install-recommends python3-pip
+          pip3 install --break-system-packages --no-cache-dir compose-lint==1.11.0
+
+      - name: Lint and publish summary
+        id: lint
+        shell: bash
+        run: |
+          set +e
+          compose-lint --format json --fail-on critical --skip-suppressed --output lint.json **/docker-compose.yml
+          code=$?
+          python .gitea/scripts/compose_lint_md.py lint.json --exit-code --fail-on critical >> "$GITHUB_STEP_SUMMARY"
+          echo "again"
+          python .gitea/scripts/compose_lint_md.py lint.json --output report.md --exit-code --fail-on critical
+          exit $code
+
+      - name: create security issue with sarif results
+        uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa # v6
+        with:
+          title: Docker lint report
+          content-filepath: report.md
+#          issue-number: 137
+          assignees: "jjsimpson"
+          labels: |
+            vulnerability
