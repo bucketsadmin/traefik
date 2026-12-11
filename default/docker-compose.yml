@@ -21,6 +21,7 @@ volumes:
     driver: local
 
 x-base: &base
+  restart: always
   mem_limit: 256m # Override per container if necessary
   pids_limit: 200
   cpus: "1" # Set below the total number of cores, for example 3.5 for 4 cores
@@ -86,10 +87,10 @@ services:
       - /docker/traefik/${SERVER}/letsencrypt:/etc/traefik/acme
       - traefik_logs:/opt/logs
     environment:
-      - TZ=${TZ}
-      - CLOUDFLARE_EMAIL=${CLOUDFLARE_EMAIL}
-      - CLOUDFLARE_DNS_API_TOKEN=${CLOUDFLARE_DNS_API_TOKEN}
-      - LETS_ENCRYPT_EMAIL=${LETS_ENCRYPT_EMAIL}
+      <<: *env-base
+      CLOUDFLARE_EMAIL: ${CLOUDFLARE_EMAIL}
+      CLOUDFLARE_DNS_API_TOKEN: ${CLOUDFLARE_DNS_API_TOKEN}
+      LETS_ENCRYPT_EMAIL: ${LETS_ENCRYPT_EMAIL}
     command:
       # access log
       - --accesslog=true
@@ -160,9 +161,9 @@ services:
 
 # Docker Socket Proxy - Security Enchanced Proxy for Docker Socket
   socket-proxy:
+    <<: *base
     image: lscr.io/linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2
     container_name: traefik-socket-proxy
-    restart: always
     security_opt:
       - no-new-privileges:true
     # profiles: ["core", "all"]
@@ -174,9 +175,6 @@ services:
       #- "2375:2375"
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock"
-    read_only: true
-    tmpfs:
-      - /run
     environment:
       - TZ=${TZ}
       - LOG_LEVEL=warning # debug,info,notice,warning,err,crit,alert,emerg
@@ -214,15 +212,15 @@ services:
       - DISABLE_IPV6=1 #optional
 
   logrotate:
-    <<: *base
+    <<: *loose-base
     image: vegardit/traefik-logrotate:latest@sha256:f00a7600baf8b13db77888eb98a5f51eec8a0c42004ae49364b55ff1ea6a0bac
     container_name: traefik-logrotate
     restart: unless-stopped
     volumes:
       - traefik_logs:/var/log/traefik:rw # folder containing access.log file
     environment:
+      <<: *env-base
       DOCKER_HOST: tcp://socket-proxy:2375
-      TZ: ${TZ}
       # all environment variables are optional and show the default values:
       LOGROTATE_LOGS: "/var/log/traefik/*.log" # log files to rotate, directory must match volume mount
       LOGROTATE_TRIGGER_INTERVAL: daily  # rotate daily, must be one of: daily, weekly, monthly, yearly
