@@ -1,0 +1,18 @@
+###### docker compose linter exceptions
+
+rules:
+  CL-0001: # Docker runtime socket mounted via '/var/run/docker.sock:/var/run/docker.sock'
+    exclude_services:
+      socket-proxy: required
+  CL-0002: # Service runs in privileged mode.
+    exclude_services:
+      socket-proxy: required
+  CL-0005:
+    exclude_services:
+      traefik: required for basic web services
+  CL-0007:
+    exclude_services:
+      logrotate: fails to run in read only
+  CL-0025: # Service mounts host path '/var/lib/docker/volumes' writable
+    exclude_services:
+      socket-proxy: required
