@@ -46,7 +46,7 @@ jobs:
         with:
           title: Docker lint report
           content-filepath: report.md
-#          issue-number: 137
+          issue-number: 102
           assignees: "jjsimpson"
           labels: |
             vulnerability
