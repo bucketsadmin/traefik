@@ -25,7 +25,7 @@ x-base: &base
   mem_limit: 256m # Override per container if necessary
   pids_limit: 200
   cpus: "1" # Set below the total number of cores, for example 3.5 for 4 cores
-  read_only: true
+  read_only: false
   cap_drop:
     - ALL
   cap_add:
