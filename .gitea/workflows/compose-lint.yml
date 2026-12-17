@@ -2,12 +2,8 @@ name: Docker Compose security linter
 
 on:
   workflow_dispatch: # allows the workflow to be run manually when desired
-  push:
-    branches:
-      - main
-    paths:
-      - '**.yml'
-  pull_request:
+  schedule: # runs this workflow at the scheduled time (uses UTC, adjust for your timezone)
+    - cron: "40 4 * * sat" # At 04:30 on Saturday.
 
 jobs:
   compose-lint:
